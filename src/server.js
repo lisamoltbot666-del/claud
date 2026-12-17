@@ -28,6 +28,7 @@ import { TEMPLATE_VARS, listTemplates, renderTemplate, saveTemplate, seedTemplat
 import { LineRegistry, verifySignature } from './line.js';
 import { ReminderService, brandInfo, startScheduler, templates } from './reminders.js';
 import { WebhookHandler } from './webhook.js';
+import { startXiangyunSync } from './xiangyun.js';
 
 const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const STATIC = { '/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css' };
@@ -809,6 +810,7 @@ function main() {
   });
   const service = new ReminderService({ store, lines, config });
   startScheduler({ service, store, config, baseUrl: process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '' });
+  startXiangyunSync({ store, config });
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) main();
