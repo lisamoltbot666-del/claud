@@ -19,7 +19,7 @@ export function ensureXiangyunColumns(store) {
   for (const col of COLUMNS) if (!cols.includes(col.split(' ')[0])) store.run(`ALTER TABLE orders ADD COLUMN ${col}`);
 }
 
-// 這一輪要送的訂單：沒送過的、送過之後又改過的、已在享運但還沒完成（等派車結果）的
+// 這一輪要送的訂單：沒送過且還沒用車的（舊的歷史訂單不送）、送過之後又改過的、已在享運但還沒完成（等派車結果）的
 export function pendingOrders(store, { tz = 'Asia/Taipei', now = new Date() } = {}) {
   const since = addDays(today(tz, now), -1);
   return store.all(
@@ -27,12 +27,12 @@ export function pendingOrders(store, { tz = 'Asia/Taipei', now = new Date() } = 
        c.real_name, c.display_name, c.phone, b.slug AS brand_slug, b.name AS brand_name,
        (o.xy_synced_at IS NULL OR o.updated_at > o.xy_synced_at) AS changed
      FROM orders o JOIN customers c ON c.id = o.customer_id JOIN brands b ON b.id = c.brand_id
-     WHERE (o.xy_synced_at IS NULL AND o.status != 'cancelled')
+     WHERE (o.xy_synced_at IS NULL AND o.status NOT IN ('cancelled', 'completed') AND (o.service_date IS NULL OR o.service_date >= ?))
         OR (o.xy_synced_at IS NOT NULL AND o.updated_at > o.xy_synced_at)
         OR (o.xy_no IS NOT NULL AND o.status NOT IN ('completed', 'cancelled') AND COALESCE(o.service_date, '') >= ?)
      ORDER BY changed DESC, o.id
      LIMIT ${BATCH}`,
-    since,
+    since, since,
   );
 }
 

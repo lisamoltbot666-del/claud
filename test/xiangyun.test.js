@@ -88,3 +88,11 @@ test('享運連不上時丟出錯誤，下一輪重送', async () => {
   await assert.rejects(syncOnce(store, config, { xy, fetchImpl: bad, logger: silent }), /500/);
   assert.equal(pendingOrders(store, { tz: 'Asia/Taipei' }).length, 1);
 });
+
+test('舊的歷史訂單（已完成或用車日已過）不會送到享運', async () => {
+  const { store, c } = setup();
+  store.createOrder(c.id, { order_date: addDays(T, -30), service_date: addDays(T, -30), service_time: '08:00', pickup: '台北', amount: 900, status: 'completed' });
+  store.createOrder(c.id, { order_date: addDays(T, -10), service_date: addDays(T, -10), service_time: '08:00', pickup: '台北', amount: 900, status: 'paid' });
+  const rows = pendingOrders(store, { tz: 'Asia/Taipei' });
+  assert.equal(rows.length, 1, '只送未來的那一張');
+});
